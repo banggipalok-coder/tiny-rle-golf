@@ -1,10 +1,10 @@
-# 261 Bytes: Run-Length for 100 Strings of 10,000 Letters
+# 243 Bytes: Run-Length for 100 Strings of 10,000 Letters
 
 [![Bounty](https://make.fun/badge/u-bryanphan-tiny-rle-shortest-node-22-run-length-a7ee009e.svg)](https://make.fun/bounty/u-bryanphan-tiny-rle-shortest-node-22-run-length-a7ee009e?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-tiny-rle-shortest-node-22-run-length-a7ee009e)
 [![Rank](https://make.fun/badge/u-bryanphan-tiny-rle-shortest-node-22-run-length-a7ee009e/banggipalok-coder/tiny-rle-golf/rank.svg)](https://make.fun/bounty/u-bryanphan-tiny-rle-shortest-node-22-run-length-a7ee009e/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-tiny-rle-shortest-node-22-run-length-a7ee009e)
 [![Reward](https://make.fun/badge/u-bryanphan-tiny-rle-shortest-node-22-run-length-a7ee009e/banggipalok-coder/tiny-rle-golf/reward.svg)](https://make.fun/bounty/u-bryanphan-tiny-rle-shortest-node-22-run-length-a7ee009e?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-tiny-rle-shortest-node-22-run-length-a7ee009e)
 
-A 261-byte Node.js 22 program (`main.ts`, verified with `wc -c`) that run-length encodes up to 100 uppercase strings of up to 10,000 letters each: every maximal run of identical characters becomes `<count><char>` (for example `AAABBC` becomes `3A2B1C`). Built-in modules only, no network, fully deterministic. The entrypoint is plain ESM JavaScript in a `.ts` file, so Node 22 type stripping runs it directly as `node main.ts`.
+A 243-byte Node.js 22 program (`main.ts`, verified with `wc -c`) that run-length encodes up to 100 uppercase strings of up to 10,000 letters each: every maximal run of identical characters becomes `<count><char>` (for example `AAABBC` becomes `3A2B1C`). Built-in modules only, no network, fully deterministic. The entrypoint is plain ESM JavaScript in a `.ts` file, so Node 22 type stripping runs it directly as `node main.ts`.
 
 ## Approach
 
@@ -12,9 +12,9 @@ The whole input is transformed in a single regular-expression pass over the file
 
 - The leading count line (`<T>` followed by a newline) is deleted.
 - Each maximal run `(.)\1*` is replaced by its length followed by the character.
-- Trailing whitespace is removed and exactly one final newline is appended, so the output always ends with a newline whether or not the input did.
+- Exactly one trailing newline is removed and one final newline is appended, so the output always ends with a newline whether or not the input did, while empty lines (including an empty final string) are preserved as empty output lines.
 
-Because `.` never matches a newline, runs can never merge across lines, so encoding the full multi-line text at once gives exactly the per-line result without any line splitting, `T` parsing, mapping, or joining. Byte savings come from a default `fs` import, destructured environment variables with `/input` and `/output` defaults, buffer-to-string coercion instead of an explicit encoding argument, and deriving the output name by slicing the `.in` suffix.
+Because `.` never matches a newline, runs can never merge across lines, so encoding the full multi-line text at once gives exactly the per-line result without any line splitting, `T` parsing, mapping, or joining. Byte savings come from a one-letter default `fs` import binding, a single merged declaration for the destructured environment variables (with `/input` and `/output` defaults) and the input filename, inlining the encoded text directly into the `writeFileSync` call instead of a separate output variable, buffer-to-string coercion instead of an explicit encoding argument, deriving the output name by slicing the `.in` suffix, a template-literal newline as the final appended character, and no trailing newline at end of file.
 
 ## Harness I/O
 
@@ -28,13 +28,12 @@ Input format: line 1 is `T` (1 to 100); each of the next `T` lines is a non-empt
 
 ## Verification
 
-All checks below were run locally against the final 261-byte `main.ts` under Node.js (v24.22.1 on the test machine; the entrypoint uses only plain ESM JavaScript and built-in `fs`, as Node 22 type stripping runs it), invoking it exactly like the harness (environment variables set, working directory `/`). The full suite was re-run after every golf edit, and the numbers below are from the final version:
+All checks below were run locally against the final 243-byte `main.ts` under Node.js (v24.22.1 on the test machine; the entrypoint uses only plain ESM JavaScript and built-in `fs`, as Node 22 type stripping runs it), invoking it exactly like the harness (environment variables set, working directory `/`). The full suite was re-run after every golf edit, and the numbers below are from the final version:
 
 - **Public sample:** input `3 / AAABBC / ZZZZZ / ABBBAA` produced `3A2B1C`, `5Z`, `1A3B2A`, byte-identical to the expected output.
-- **Edge cases (11):** length-1 strings, all-identical strings, alternating strings, a 10,000-character single run, `AB` repeated 5,000 times, the full alphabet, and 9,999 identical letters plus one different letter — all matched a simple loop reference implementation.
-- **Random tests (1,200 cases):** 20 batches of 60 strings (random lengths 1–500 over alphabets of size 2, 3, 5, and 26, plus run-biased strings up to 10,000 characters) — every output line matched the loop reference implementation.
-- **Performance:** `T = 100` strings of length 10,000 completed in 281 ms for the `node main.ts` invocation including Node.js startup on the test machine, with the output verified against the loop reference.
-- **Robustness extras:** an input file without a trailing newline (with an id containing the substring `in`) produced the correctly named `.out` file ending in exactly one newline, and a `T = 1` case produced `1Q` for input `Q`.
+- **Edge cases:** empty strings (single, leading, middle, trailing, and all-empty), length-1 strings, runs of length 10, 100, and 10,000, `AB` repeated 5,000 times, the full alphabet, 9,999 identical letters plus one different letter, inputs without a trailing newline, and an id containing the substring `in` — all matched a brute-force loop reference implementation, with the correctly named `.out` file ending in exactly one newline.
+- **Random tests (1,100 strings):** 25 batches of 40 strings plus a `T = 100` batch of strings up to 10,000 characters (random lengths over alphabets of size 2, 3, 5, and 26, plain and run-biased) — every output line matched the loop reference implementation. In total the suite ran 42 input files covering 1,127 strings with zero failures.
+- **Grader simulation:** the repository was copied to a read-only directory (mode 555), run as user `nobody` with working directory `/` and a separate writable output directory; the public sample output was byte-identical to the expected output and the fresh `.out` file had mode 0644.
 
 ## Run locally
 
